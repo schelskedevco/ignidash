@@ -441,6 +441,8 @@ export const useMultiSimulationResult = (
   keyMetrics: KeyMetrics | undefined;
   isLoadingOrValidating: boolean;
   completedSimulations: number;
+  error: unknown;
+  retry: () => void;
 } => {
   const planId = useSelectedPlanId();
   const simulationSeed = inputs.simulationSettings.simulationSeed;
@@ -463,8 +465,10 @@ export const useMultiSimulationResult = (
   const swrKey = ['simulationHandle', planId, inputsKey, simulationMode];
   const {
     data: handleData,
+    error: handleError,
     isLoading,
     isValidating,
+    mutate: revalidateHandle,
   } = useSWR(
     swrKey,
     async () => {
@@ -503,9 +507,16 @@ export const useMultiSimulationResult = (
         pool.release();
       }
     },
-    // Never auto-retry: a retry would rerun all simulations, and a cancelled run is retried by revisiting its key.
-    { ...swrOptions, shouldRetryOnError: false }
+    // Never auto-retry: a retry would rerun all simulations, so failures surface with a manual retry instead.
+    // No dedupe window: each fetcher clears all SWR data, so revisiting a key just after its run finished would
+    // otherwise join that finished request, whose result SWR discards, leaving no data and no refetch.
+    { ...swrOptions, shouldRetryOnError: false, dedupingInterval: 0 }
   );
+
+  const retry = useCallback(() => {
+    setCompletedSimulations(0);
+    void revalidateHandle();
+  }, [revalidateHandle]);
 
   const handle = handleData?.handle;
   const prevHandle = usePrevious(handle);
@@ -537,6 +548,8 @@ export const useMultiSimulationResult = (
     keyMetrics,
     isLoadingOrValidating: isLoading || isValidating,
     completedSimulations,
+    error: handleError,
+    retry,
   };
 };
 

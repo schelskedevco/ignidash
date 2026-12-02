@@ -19,6 +19,7 @@ import type { MultiSimulationChartData } from '@/lib/types/chart-data-points';
 import { useResultsState } from '@/hooks/use-results-state';
 import { useActiveSeed, useRemoveActiveSeed } from '@/hooks/use-active-seed';
 import ProgressBar from '@/components/ui/progress-bar';
+import { Button } from '@/components/catalyst/button';
 
 import SimulationMetrics from '../simulation-metrics';
 import MultiSimulationResultsContent from './multi-simulation-results-content';
@@ -88,7 +89,7 @@ export default function MultiSimulationResults({ inputs, simulationMode }: Multi
   const startAge = calculateAge(birthMonth, birthYear);
   const { selectedAge, onAgeSelect } = useResultsState(startAge);
 
-  const { analysis, tableData, yearlyTableData, chartData, keyMetrics, isLoadingOrValidating, completedSimulations } =
+  const { analysis, tableData, yearlyTableData, chartData, keyMetrics, isLoadingOrValidating, completedSimulations, error, retry } =
     useMultiSimulationResult(inputs, simulationMode);
 
   const updateQuickSelectPercentile = useUpdateQuickSelectPercentile();
@@ -114,6 +115,17 @@ export default function MultiSimulationResults({ inputs, simulationMode }: Multi
 
   const seed = inputs.simulationSettings.simulationSeed;
   useEffect(() => removeActiveSeed(), [seed, simulationMode, removeActiveSeed]);
+
+  if (error && !isLoadingOrValidating) {
+    return (
+      <div className="flex h-[calc(100vh-7.375rem)] flex-col items-center justify-center gap-4 lg:h-[calc(100vh-4.3125rem)]">
+        <p className="text-muted-foreground">Something went wrong while running the simulations.</p>
+        <Button outline onClick={retry}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
 
   if (!analysis || !keyMetrics || !tableData || !yearlyTableData || !chartData || isLoadingOrValidating) {
     const progressPercent = (completedSimulations / 500) * 100;
