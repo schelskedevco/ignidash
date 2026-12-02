@@ -36,7 +36,7 @@ export default function AIOutput() {
   const { results, status, loadMore } = usePaginatedQuery(api.insights.list, selectedPlan ? { planId: selectedPlan.id } : 'skip', {
     initialNumItems: 1,
   });
-  const insights = useMemo(() => results.sort((a, b) => b.updatedAt - a.updatedAt), [results]);
+  const insights = useMemo(() => results.toSorted((a, b) => b.updatedAt - a.updatedAt), [results]);
   const isLoadingPage = status === 'LoadingFirstPage' || status === 'LoadingMore';
 
   const [selectedInsightIndex, setSelectedInsightIndex] = useState<number>(0);
